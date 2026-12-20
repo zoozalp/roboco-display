@@ -1,0 +1,14 @@
+[Unit]
+Description=Roboco case OLED system stats
+# Keep retrying if the I2C bus isn't ready yet at boot
+StartLimitIntervalSec=0
+
+[Service]
+User=zoozalp
+WorkingDirectory=/home/zoozalp/Applications/roboco-display
+ExecStart=/home/zoozalp/Applications/roboco-display/.venv/bin/python oled_sysinfo.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

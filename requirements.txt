@@ -1,0 +1,4 @@
+adafruit-circuitpython-ssd1306==2.12.24
+Jetson.GPIO==2.1.13
+pillow==13.0.0
+psutil==7.2.2
