@@ -5,8 +5,8 @@ StartLimitIntervalSec=0
 
 [Service]
 User=zoozalp
-WorkingDirectory=/home/zoozalp/Applications/roboco-display
-ExecStart=/home/zoozalp/Applications/roboco-display/.venv/bin/python oled_sysinfo.py
+WorkingDirectory=/home/zoozalp/source/roboco-display
+ExecStart=/home/zoozalp/source/roboco-display/.venv/bin/python oled_sysinfo.py
 Restart=on-failure
 RestartSec=5
 
