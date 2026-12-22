@@ -1,22 +1,80 @@
-"""Show Jetson Orin Nano system stats on a 128x64 SSD1306 OLED (pins 3/5)."""
+"""Show animated Jetson Orin Nano stats on a 128x64 SSD1306 OLED (pins 3/5)."""
 import glob
+import os
 import signal
 import socket
 import sys
 import time
+import tomllib
+from collections import deque
 
 import psutil
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
-# --- settings ---
+import screens
+
+# --- settings (view times and which views to show are in config.toml) ---
+CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.toml")
 OLED_ADDR = 0x3C
-WIDTH, HEIGHT = 128, 64
-LINE_HEIGHT = 16
-REFRESH_SECONDS = 1
-PAGE_SECONDS = 5
-FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
-FONT_SIZES = (12, 11, 10, 9)  # largest size that fits the line is used
+REFRESH_SECONDS = 1   # how often the sensors are read
+FPS = 10              # animation frames per second
+HOT_CELSIUS = 80      # the sweating face takes over at this CPU or GPU temperature
+COOL_CELSIUS = 75     # and the cycle resumes below this one
 VIRTUAL_IFACES = ("docker", "br-", "veth", "virbr")
+
+
+# --- config file ---
+class Config:
+    """The settings in config.toml, re-read whenever the file changes."""
+
+    def __init__(self, path=CONFIG_PATH):
+        self.path = path
+        self.seconds = 60
+        self.views = list(screens.VIEWS)
+        self.stamp = None  # identifies the version of the file last read
+
+    def reload(self):
+        """Read the file if it changed; True if there are new settings.
+
+        A file with a mistake in it is reported and the old settings stay.
+        """
+        try:
+            info = os.stat(self.path)
+            stamp = (info.st_mtime_ns, info.st_size, info.st_ino)
+        except OSError:
+            stamp = "missing"
+        if stamp == self.stamp:
+            return False
+        self.stamp = stamp
+        try:
+            with open(self.path, "rb") as f:
+                self.seconds, self.views = self.parse(tomllib.load(f))
+        except (OSError, ValueError) as e:
+            print(f"Ignoring {self.path}: {e}", file=sys.stderr, flush=True)
+            return False
+        print(f"Showing {', '.join(self.views)} for {self.seconds} s each", flush=True)
+        return True
+
+    @staticmethod
+    def parse(data):
+        unknown = set(data) - {"seconds", "views"}
+        if unknown:
+            raise ValueError(f"unknown setting: {', '.join(sorted(unknown))}")
+        seconds = data.get("seconds", 60)
+        if type(seconds) not in (int, float) or not 1 <= seconds < float("inf"):
+            raise ValueError("seconds must be a number, 1 or more")
+        views = data.get("views", {})
+        if not isinstance(views, dict):
+            raise ValueError("views must be a [views] section")
+        unknown = set(views) - set(screens.VIEWS)
+        if unknown:
+            raise ValueError(f"unknown view: {', '.join(sorted(unknown))}")
+        if not all(isinstance(on, bool) for on in views.values()):
+            raise ValueError("each view must be true or false")
+        enabled = [name for name in screens.VIEWS if views.get(name, True)]
+        if not enabled:
+            raise ValueError("at least one view must be true")
+        return seconds, enabled
 
 
 # --- sensor lookup: by name, since zone/hwmon numbers can change on reboot ---
@@ -47,17 +105,18 @@ def hwmon(name):
 CPU_ZONE = thermal_zone("cpu-thermal")
 GPU_ZONE = thermal_zone("gpu-thermal")
 FAN_DIR = hwmon("pwm_tach")
+PWM_DIR = hwmon("pwmfan")
 POWER_DIR = hwmon("ina3221")
 GPU_LOAD_PATH = "/sys/class/devfreq/17000000.gpu/device/load"
 
 
 # --- stats ---
-def stat(label, getter):
-    """Format one line, showing N/A if its sensor can't be read."""
+def sensor(getter):
+    """The sensor's value, or None if it can't be read."""
     try:
-        return f"{label} {getter()}"
+        return getter()
     except (OSError, ValueError):
-        return f"{label} N/A"
+        return None
 
 
 def get_ip_address():
@@ -76,71 +135,102 @@ def get_ip_address():
             else:
                 found.append((2, "IP", addr.address))
     if not found:
-        return "IP: Not found"
+        return "No network"
     _, label, ip = min(found, key=lambda item: item[0])
     return f"{label} {ip}"
 
 
 def temperature(zone):
-    return f"{int(read(f'{zone}/temp')) / 1000:.1f}°C"
-
-
-def gpu_load():
-    return f"{int(read(GPU_LOAD_PATH)) / 10:.1f}%"  # reported in 0.1% steps
+    return int(read(f"{zone}/temp")) / 1000
 
 
 def power():
     # Channel 1 is VDD_IN, the whole board: mV * mA = uW
     millivolts = int(read(f"{POWER_DIR}/in1_input"))
     milliamps = int(read(f"{POWER_DIR}/curr1_input"))
-    return f"{millivolts * milliamps / 1e6:.1f}W"
+    return millivolts * milliamps / 1e6
 
 
-def system_page():
-    return [
-        get_ip_address(),
-        stat("CPU Temp:", lambda: temperature(CPU_ZONE)),
-        stat("CPU Use:", lambda: f"{psutil.cpu_percent():.1f}%"),
-        stat("RAM Use:", lambda: f"{psutil.virtual_memory().percent:.1f}%"),
-    ]
+def read_stats():
+    return {
+        "ip": sensor(get_ip_address) or "N/A",
+        "cpu": sensor(psutil.cpu_percent),
+        "gpu": sensor(lambda: int(read(GPU_LOAD_PATH)) / 10),  # in 0.1% steps
+        "ram": sensor(lambda: psutil.virtual_memory().percent),
+        "cpu_temp": sensor(lambda: temperature(CPU_ZONE)),
+        "gpu_temp": sensor(lambda: temperature(GPU_ZONE)),
+        "fan": sensor(lambda: int(read(f"{FAN_DIR}/rpm"))),
+        "fan_duty": sensor(lambda: int(read(f"{PWM_DIR}/pwm1")) / 255 * 100),
+        "power": sensor(power),
+    }
 
 
-def hardware_page():
-    return [
-        stat("GPU Temp:", lambda: temperature(GPU_ZONE)),
-        stat("GPU Use:", gpu_load),
-        stat("Fan:", lambda: f"{int(read(f'{FAN_DIR}/rpm'))} RPM"),
-        stat("Power:", power),
-    ]
+# --- animation ---
+class Animator:
+    """Picks the screen for each moment and draws its next frame."""
+
+    def __init__(self, config):
+        self.config = config
+        self.stats = None  # latest readings
+        self.shown = {}    # what's drawn, gliding towards the readings
+        self.history = {name: deque(maxlen=screens.HISTORY_LENGTH) for name in ("cpu", "gpu")}
+        self.fan_angle = 0
+        self.cycle_time = 0  # stands still while the board is hot
+        self.hot_time = 0
+        self.hot = False
+
+    def update(self, stats):
+        if self.config.reload():
+            self.cycle_time = 0
+        self.stats = stats
+        for name, samples in self.history.items():
+            samples.append(stats[name])
+        temps = [t for t in (stats["cpu_temp"], stats["gpu_temp"]) if t is not None]
+        hot = bool(temps) and max(temps) >= (COOL_CELSIUS if self.hot else HOT_CELSIUS)
+        if hot and not self.hot:
+            self.hot_time = 0
+        self.hot = hot
+
+    def glide(self):
+        for name, value in self.stats.items():
+            old = self.shown.get(name)
+            if isinstance(value, (int, float)) and isinstance(old, (int, float)):
+                value = old + (value - old) * 0.3
+            self.shown[name] = value
+
+    def frame(self, elapsed):
+        self.glide()
+        # Under a third of a turn between frames, or the blades seem to go backwards
+        self.fan_angle += min((self.shown["fan"] or 0) / 5000, 0.8)
+        if self.hot and "face" in self.config.views:
+            self.hot_time += elapsed
+            return screens.face(self.shown, self.history, self.hot_time, self.fan_angle, 0, hot=True)
+        self.cycle_time += elapsed
+        number, t = divmod(self.cycle_time, self.config.seconds)
+        turn, index = divmod(int(number), len(self.config.views))
+        name = self.config.views[index]
+        extra = {"seconds": self.config.seconds} if name == "cards" else {}
+        return screens.VIEWS[name](self.shown, self.history, t, self.fan_angle, turn, **extra)
 
 
-PAGES = (system_page, hardware_page)
-
-
-# --- drawing ---
-def load_fonts():
-    try:
-        return [ImageFont.truetype(FONT_PATH, size) for size in FONT_SIZES]
-    except OSError:
-        return [ImageFont.load_default()]
-
-
-def render(lines, fonts):
-    image = Image.new("1", (WIDTH, HEIGHT))
-    draw = ImageDraw.Draw(image)
-    for row, text in enumerate(lines):
-        font = next((f for f in fonts if f.getlength(text) <= WIDTH), fonts[-1])
-        draw.text((0, row * LINE_HEIGHT), text, font=font, fill=255)
-    return image
-
-
+# --- display ---
 def open_display():
     import adafruit_ssd1306
     import board
     import busio
 
     i2c = busio.I2C(board.SCL, board.SDA)
-    return adafruit_ssd1306.SSD1306_I2C(WIDTH, HEIGHT, i2c, addr=OLED_ADDR)
+    return adafruit_ssd1306.SSD1306_I2C(screens.WIDTH, screens.HEIGHT, i2c, addr=OLED_ADDR)
+
+
+def pack(image):
+    """The image in the SSD1306's layout: rows of bytes, each 8 pixels tall.
+
+    Does what display.image() does, without its slow loop over every pixel.
+    """
+    columns = image.transpose(Image.Transpose.TRANSPOSE).tobytes("raw", "1;R")
+    pages = screens.HEIGHT // 8
+    return b"".join(columns[page::pages] for page in range(pages))
 
 
 def main():
@@ -152,20 +242,27 @@ def main():
     # Make a service stop (SIGTERM) exit through the cleanup below.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 
-    fonts = load_fonts()
     psutil.cpu_percent()  # first call only sets the baseline
     print("OLED system monitor running. Press Ctrl+C to exit.", flush=True)
-    start = time.monotonic()
+    animator = Animator(Config())
+    last = time.monotonic()
+    next_read = 0
     try:
         while True:
-            time.sleep(REFRESH_SECONDS)
-            page = int((time.monotonic() - start) / PAGE_SECONDS) % len(PAGES)
+            time.sleep(max(0, last + 1 / FPS - time.monotonic()))
+            now = time.monotonic()
+            if now >= next_read:
+                animator.update(read_stats())
+                next_read = now + REFRESH_SECONDS
+            image = animator.frame(now - last)
+            last = now
             try:
-                display.image(render(PAGES[page](), fonts))
+                display.buffer[1:] = pack(image)  # byte 0 is the I2C data marker
                 display.show()
             except OSError as e:  # e.g. a brief I2C glitch
                 print(f"Display update failed: {e}", file=sys.stderr, flush=True)
                 time.sleep(5)
+                last = time.monotonic()
     except KeyboardInterrupt:
         pass
     finally:

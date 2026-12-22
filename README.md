@@ -1,14 +1,18 @@
 # roboco-display
 
-Shows live system stats from a Jetson Orin Nano on the 128x64 SSD1306 OLED of a
-Roboco case. The screen alternates between two pages every 5 seconds:
+Shows live, animated system stats from a Jetson Orin Nano on the 128x64 SSD1306
+OLED of a Roboco case. It cycles through four views, 60 seconds each by default:
 
-| Page 1 | Page 2 |
+| View | Shows |
 |---|---|
-| IP address (Wi-Fi, then Ethernet) | GPU temperature |
-| CPU temperature | GPU usage |
-| CPU usage | Fan speed |
-| RAM usage | Power draw (whole board) |
+| Gauges | CPU, GPU and RAM dials; CPU temperature, fan speed and power, taking turns with the IP address |
+| Robot face | Eyes that doze off when idle and get angry under load; one line of stats at a time |
+| Live graphs | The last minute of CPU and GPU usage; temperatures, RAM, fan speed and power |
+| Icon cards | One big stat at a time: CPU, fan, GPU, RAM, power and IP address (split over two rounds when a view lasts under 18 seconds) |
+
+When the CPU or GPU reaches 80°C, the sweating face takes over until both are
+below 75°C, unless that view is turned off. The IP address is Wi-Fi if connected, then Ethernet; power is for the
+whole board.
 
 A sensor that can't be read shows `N/A`.
 
@@ -68,7 +72,22 @@ sudo systemctl restart roboco-display   # apply changes to the script
 
 ## Settings
 
-Edit the constants at the top of `oled_sysinfo.py`, such as `PAGE_SECONDS`,
-`REFRESH_SECONDS` and `OLED_ADDR`.
+Edit `config.toml` to set how long each view lasts and which views are shown:
+
+```
+seconds = 60
+
+[views]
+gauges = true
+face = true
+graphs = true
+cards = false
+```
+
+Saved changes apply within a second or two, without a restart. If the file has a
+mistake, the display keeps its previous settings and the log says what's wrong.
+
+Less common settings, such as `HOT_CELSIUS`, `FPS` and `OLED_ADDR`, are at the top
+of `oled_sysinfo.py`. The views themselves are in `screens.py`.
 
 Tested on a Jetson Orin Nano Developer Kit Super with Python 3.12.

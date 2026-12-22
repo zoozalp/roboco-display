@@ -1,0 +1,12 @@
+# Settings for the OLED display. Saved changes apply within a second or two;
+# no restart needed.
+
+# How long each view stays on screen, in seconds (1 or more)
+seconds = 60
+
+# Which views to show: true or false. At least one must be true.
+[views]
+gauges = true   # CPU, GPU and RAM dials
+face = true     # robot face; also takes over when the board is hot
+graphs = true   # CPU and GPU history
+cards = true    # one big stat at a time
