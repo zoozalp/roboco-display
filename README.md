@@ -6,7 +6,7 @@ OLED of a Roboco case. It cycles through four views in this order, by default
 
 | View | Shows |
 |---|---|
-| Icon cards | One big stat at a time: CPU, fan, GPU, RAM, disk, power, and the Wi-Fi, Ethernet and public IP addresses. On the CPU and GPU cards, the chip takes turns with a thermometer from 70°C (adjustable) |
+| Icon cards | One big stat at a time: CPU, GPU, RAM, disk, fan, power, and the Wi-Fi, Ethernet and public IP addresses. On the CPU and GPU cards, the chip takes turns with a thermometer from 70°C (adjustable) |
 | Gauges | CPU, GPU and RAM dials; CPU temperature, fan speed and power, taking turns with the IP address |
 | Live graphs | The last minute of CPU and GPU usage; temperatures, RAM, fan speed and power |
 | Robot face | Eyes that doze off when idle and get angry under load; one line of stats at a time |

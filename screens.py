@@ -305,7 +305,7 @@ def card(name, stats, t, fan_angle, warm=70):
     return image
 
 
-CARDS = ("cpu", "fan", "gpu", "ram", "disk", "power", "wifi", "ethernet", "internet")
+CARDS = ("cpu", "gpu", "ram", "disk", "fan", "power", "wifi", "ethernet", "internet")
 SLIDE_SECONDS = 0.6
 MIN_CARD_SECONDS = 3  # with less time per card, split them over several turns
 
