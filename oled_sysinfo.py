@@ -38,6 +38,7 @@ class Config:
         self.cards_times = 2
         self.fps = 6
         self.warm = 70
+        self.clock_24h = False
         self.views = list(screens.VIEWS)
         self.stamp = None  # identifies the version of the file last read
 
@@ -56,7 +57,7 @@ class Config:
         self.stamp = stamp
         try:
             with open(self.path, "rb") as f:
-                (self.seconds, self.cards_times, self.fps, self.warm,
+                (self.seconds, self.cards_times, self.fps, self.warm, self.clock_24h,
                  self.views) = self.parse(tomllib.load(f))
         except (OSError, ValueError) as e:
             print(f"Ignoring {self.path}: {e}", file=sys.stderr, flush=True)
@@ -71,7 +72,7 @@ class Config:
 
     @staticmethod
     def parse(data):
-        unknown = set(data) - {"seconds", "cards_times", "fps", "warm_celsius", "views"}
+        unknown = set(data) - {"seconds", "cards_times", "fps", "warm_celsius", "clock_24h", "views"}
         if unknown:
             raise ValueError(f"unknown setting: {', '.join(sorted(unknown))}")
         seconds = data.get("seconds", 60)
@@ -86,6 +87,9 @@ class Config:
         warm = data.get("warm_celsius", 70)
         if type(warm) not in (int, float) or not 0 <= warm <= 110:
             raise ValueError("warm_celsius must be a number from 0 to 110")
+        clock_24h = data.get("clock_24h", False)
+        if not isinstance(clock_24h, bool):
+            raise ValueError("clock_24h must be true or false")
         views = data.get("views", {})
         if not isinstance(views, dict):
             raise ValueError("views must be a [views] section")
@@ -97,7 +101,7 @@ class Config:
         enabled = [name for name in screens.VIEWS if views.get(name, True)]
         if not enabled:
             raise ValueError("at least one view must be true")
-        return seconds, cards_times, fps, warm, enabled
+        return seconds, cards_times, fps, warm, clock_24h, enabled
 
 
 # --- sensor lookup: by name, since zone/hwmon numbers can change on reboot ---
@@ -266,7 +270,11 @@ class Animator:
             if t < seconds:
                 break
             t -= seconds
-        extra = {"seconds": seconds, "warm": self.config.warm} if name == "cards" else {}
+        extra = {}
+        if name == "cards":
+            extra = {"seconds": seconds, "warm": self.config.warm}
+        elif name == "clock":
+            extra = {"hours_24": self.config.clock_24h}
         return screens.VIEWS[name](self.shown, self.history, t, self.fan_angle, int(turn), **extra)
 
 

@@ -2,6 +2,7 @@
 
 Stats are a dict; a value is None when its sensor can't be read.
 """
+import datetime
 import math
 
 from PIL import Image, ImageDraw, ImageFont
@@ -24,6 +25,7 @@ SMALL = load_font("DejaVuSans", 8)
 LABEL = load_font("DejaVuSans", 9)
 TEXT = load_font("DejaVuSans", 10)
 BOLD = load_font("DejaVuSans-Bold", 12)
+MONTH = load_font("DejaVuSans-Bold", 11)
 BOLD_SMALL = load_font("DejaVuSans-Bold", 10)
 HUGE = load_font("DejaVuSans-Bold", 26)
 ADDRESS_FONTS = [load_font("DejaVuSans-Bold", size) for size in range(17, 8, -1)]
@@ -333,5 +335,35 @@ def cards(stats, history, t, fan_angle, turn, seconds=60, warm=70):
     return sliding
 
 
+# --- E: clock ---
+CLOCK_LEFT, CLOCK_WIDTH = 48, 79  # the space beside the calendar page
+TIME_FONTS = [load_font("DejaVuSans-Bold", size) for size in range(26, 11, -1)]
+DAY_FONTS = [load_font("DejaVuSans", size) for size in (13, 12, 11)]
+
+
+def clock(stats, history, t, fan_angle, turn, hours_24=False, now=None):
+    now = now or datetime.datetime.now()
+    image, draw = blank()
+    draw.rounded_rectangle((2, 6, 44, 60), 4, outline=1, width=2)
+    draw.rectangle((3, 7, 43, 21), fill=1)
+    for x in (13, 33):
+        draw.rectangle((x - 1, 2, x + 1, 9), fill=1)
+    draw.text((23, 19), f"{now:%b}".upper(), font=MONTH, fill=0, anchor="ms")
+    draw.text((23.5, 49), str(now.day), font=HUGE, fill=1, anchor="ms")
+
+    time, half = f"{now:%H:%M}", ""
+    if not hours_24:
+        time, half = f"{now.hour % 12 or 12}:{now:%M}", f"{now:%p}"
+    half_width = BOLD_SMALL.getlength(half) + 2 if half else 0
+    font = fit(time, *TIME_FONTS, width=CLOCK_WIDTH - half_width)
+    x = CLOCK_LEFT + (CLOCK_WIDTH - font.getlength(time) - half_width) / 2
+    draw.text((x, 31), time, font=font, fill=1, anchor="ls")
+    draw.text((x + font.getlength(time) + 2, 31), half, font=BOLD_SMALL, fill=1, anchor="ls")
+    day = f"{now:%A}"
+    draw.text((CLOCK_LEFT + CLOCK_WIDTH / 2, 52), day, font=fit(day, *DAY_FONTS, width=CLOCK_WIDTH),
+              fill=1, anchor="ms")
+    return image
+
+
 # In the order they're shown
-VIEWS = {"cards": cards, "gauges": gauges, "graphs": graphs, "face": face}
+VIEWS = {"cards": cards, "gauges": gauges, "graphs": graphs, "clock": clock, "face": face}

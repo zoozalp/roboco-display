@@ -1,7 +1,7 @@
 # roboco-display
 
 Shows live, animated system stats from a Jetson Orin Nano on the 128x64 SSD1306
-OLED of a Roboco case. It cycles through four views in this order, by default
+OLED of a Roboco case. It cycles through five views in this order, by default
 120 seconds for the cards and 60 for each of the others:
 
 | View | Shows |
@@ -9,6 +9,7 @@ OLED of a Roboco case. It cycles through four views in this order, by default
 | Icon cards | One big stat at a time: CPU, GPU, RAM, disk, fan, power, and the Wi-Fi, Ethernet and public IP addresses. On the CPU and GPU cards, the chip takes turns with a thermometer from 70°C (adjustable) |
 | Gauges | CPU, GPU and RAM dials; CPU temperature, fan speed and power, taking turns with the IP address |
 | Live graphs | The last minute of CPU and GPU usage; temperatures, RAM, fan speed and power |
+| Clock | The time, weekday and date |
 | Robot face | Eyes that doze off when idle and get angry under load; one line of stats at a time |
 
 When the CPU or GPU reaches 80°C, the sweating face takes over until both are
@@ -79,20 +80,21 @@ sudo systemctl restart roboco-display   # apply changes to the script
 ## Settings
 
 Edit `config.toml` to set how long each view lasts, how many times longer the cards
-get, the animation speed (1 to 20
-frames per second), the temperature warning on the CPU and GPU cards, and which
-views are shown:
+get, the animation speed (1 to 20 frames per second), the temperature warning on the
+CPU and GPU cards, 12-hour or 24-hour time, and which views are shown:
 
 ```
 seconds = 60
 cards_times = 2
 fps = 6
 warm_celsius = 70
+clock_24h = false
 
 [views]
 cards = true
 gauges = true
 graphs = true
+clock = true
 face = false
 ```
 

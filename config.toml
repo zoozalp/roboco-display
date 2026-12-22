@@ -15,9 +15,13 @@ fps = 6
 # temperature, in °C. Keep it below 80, where the sweating face takes over.
 warm_celsius = 70
 
+# false for 10:38 PM, true for 22:38
+clock_24h = false
+
 # Which views to show: true or false. At least one must be true.
 [views]
 cards = true    # one big stat at a time
 gauges = true   # CPU, GPU and RAM dials
 graphs = true   # CPU and GPU history
+clock = true    # time and date
 face = true     # robot face; also takes over when the board is hot
