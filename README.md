@@ -86,7 +86,7 @@ CPU and GPU cards, 12-hour or 24-hour time, and which views are shown:
 ```
 seconds = 60
 cards_times = 2
-fps = 6
+fps = 10
 warm_celsius = 70
 clock_24h = false
 

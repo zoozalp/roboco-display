@@ -9,7 +9,7 @@ cards_times = 2
 
 # Animation speed in frames per second, 1 to 20. Higher is smoother but uses
 # more CPU.
-fps = 6
+fps = 10
 
 # On the CPU and GPU cards, the chip takes turns with a thermometer from this
 # temperature, in °C. Keep it below 80, where the sweating face takes over.

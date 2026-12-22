@@ -36,7 +36,7 @@ class Config:
         self.path = path
         self.seconds = 60
         self.cards_times = 2
-        self.fps = 6
+        self.fps = 10
         self.warm = 70
         self.clock_24h = False
         self.views = list(screens.VIEWS)
@@ -81,7 +81,7 @@ class Config:
         cards_times = data.get("cards_times", 2)
         if type(cards_times) not in (int, float) or not 1 <= cards_times <= 10:
             raise ValueError("cards_times must be a number from 1 to 10")
-        fps = data.get("fps", 6)
+        fps = data.get("fps", 10)
         if type(fps) not in (int, float) or not 1 <= fps <= 20:
             raise ValueError("fps must be a number from 1 to 20")
         warm = data.get("warm_celsius", 70)
