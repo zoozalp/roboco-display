@@ -72,10 +72,12 @@ sudo systemctl restart roboco-display   # apply changes to the script
 
 ## Settings
 
-Edit `config.toml` to set how long each view lasts and which views are shown:
+Edit `config.toml` to set how long each view lasts, the animation speed (1 to 20
+frames per second) and which views are shown:
 
 ```
 seconds = 60
+fps = 6
 
 [views]
 gauges = true
@@ -87,7 +89,7 @@ cards = false
 Saved changes apply within a second or two, without a restart. If the file has a
 mistake, the display keeps its previous settings and the log says what's wrong.
 
-Less common settings, such as `HOT_CELSIUS`, `FPS` and `OLED_ADDR`, are at the top
-of `oled_sysinfo.py`. The views themselves are in `screens.py`.
+Less common settings, such as `HOT_CELSIUS` and `OLED_ADDR`, are at the top of
+`oled_sysinfo.py`. The views themselves are in `screens.py`.
 
 Tested on a Jetson Orin Nano Developer Kit Super with Python 3.12.

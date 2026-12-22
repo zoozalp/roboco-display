@@ -4,6 +4,10 @@
 # How long each view stays on screen, in seconds (1 or more)
 seconds = 60
 
+# Animation speed in frames per second, 1 to 20. Higher is smoother but uses
+# more CPU.
+fps = 6
+
 # Which views to show: true or false. At least one must be true.
 [views]
 gauges = true   # CPU, GPU and RAM dials

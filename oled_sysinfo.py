@@ -13,11 +13,10 @@ from PIL import Image
 
 import screens
 
-# --- settings (view times and which views to show are in config.toml) ---
+# --- settings (view times, frame rate and which views to show are in config.toml) ---
 CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.toml")
 OLED_ADDR = 0x3C
 REFRESH_SECONDS = 1   # how often the sensors are read
-FPS = 10              # animation frames per second
 HOT_CELSIUS = 80      # the sweating face takes over at this CPU or GPU temperature
 COOL_CELSIUS = 75     # and the cycle resumes below this one
 VIRTUAL_IFACES = ("docker", "br-", "veth", "virbr")
@@ -30,6 +29,7 @@ class Config:
     def __init__(self, path=CONFIG_PATH):
         self.path = path
         self.seconds = 60
+        self.fps = 6
         self.views = list(screens.VIEWS)
         self.stamp = None  # identifies the version of the file last read
 
@@ -48,21 +48,24 @@ class Config:
         self.stamp = stamp
         try:
             with open(self.path, "rb") as f:
-                self.seconds, self.views = self.parse(tomllib.load(f))
+                self.seconds, self.fps, self.views = self.parse(tomllib.load(f))
         except (OSError, ValueError) as e:
             print(f"Ignoring {self.path}: {e}", file=sys.stderr, flush=True)
             return False
-        print(f"Showing {', '.join(self.views)} for {self.seconds} s each", flush=True)
+        print(f"Showing {', '.join(self.views)} for {self.seconds} s each at {self.fps} fps", flush=True)
         return True
 
     @staticmethod
     def parse(data):
-        unknown = set(data) - {"seconds", "views"}
+        unknown = set(data) - {"seconds", "fps", "views"}
         if unknown:
             raise ValueError(f"unknown setting: {', '.join(sorted(unknown))}")
         seconds = data.get("seconds", 60)
         if type(seconds) not in (int, float) or not 1 <= seconds < float("inf"):
             raise ValueError("seconds must be a number, 1 or more")
+        fps = data.get("fps", 6)
+        if type(fps) not in (int, float) or not 1 <= fps <= 20:
+            raise ValueError("fps must be a number from 1 to 20")
         views = data.get("views", {})
         if not isinstance(views, dict):
             raise ValueError("views must be a [views] section")
@@ -74,7 +77,7 @@ class Config:
         enabled = [name for name in screens.VIEWS if views.get(name, True)]
         if not enabled:
             raise ValueError("at least one view must be true")
-        return seconds, enabled
+        return seconds, fps, enabled
 
 
 # --- sensor lookup: by name, since zone/hwmon numbers can change on reboot ---
@@ -191,17 +194,19 @@ class Animator:
             self.hot_time = 0
         self.hot = hot
 
-    def glide(self):
+    def glide(self, elapsed):
+        # By time, not by frame, so the pace is the same at any frame rate
+        step = 1 - 0.03 ** elapsed
         for name, value in self.stats.items():
             old = self.shown.get(name)
             if isinstance(value, (int, float)) and isinstance(old, (int, float)):
-                value = old + (value - old) * 0.3
+                value = old + (value - old) * step
             self.shown[name] = value
 
     def frame(self, elapsed):
-        self.glide()
+        self.glide(elapsed)
         # Under a third of a turn between frames, or the blades seem to go backwards
-        self.fan_angle += min((self.shown["fan"] or 0) / 5000, 0.8)
+        self.fan_angle += min((self.shown["fan"] or 0) / 500 * elapsed, 0.8)
         if self.hot and "face" in self.config.views:
             self.hot_time += elapsed
             return screens.face(self.shown, self.history, self.hot_time, self.fan_angle, 0, hot=True)
@@ -249,7 +254,7 @@ def main():
     next_read = 0
     try:
         while True:
-            time.sleep(max(0, last + 1 / FPS - time.monotonic()))
+            time.sleep(max(0, last + 1 / animator.config.fps - time.monotonic()))
             now = time.monotonic()
             if now >= next_read:
                 animator.update(read_stats())
