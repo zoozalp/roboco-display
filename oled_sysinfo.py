@@ -35,6 +35,7 @@ class Config:
     def __init__(self, path=CONFIG_PATH):
         self.path = path
         self.seconds = 60
+        self.cards_times = 2
         self.fps = 6
         self.warm = 70
         self.views = list(screens.VIEWS)
@@ -55,22 +56,30 @@ class Config:
         self.stamp = stamp
         try:
             with open(self.path, "rb") as f:
-                self.seconds, self.fps, self.warm, self.views = self.parse(tomllib.load(f))
+                (self.seconds, self.cards_times, self.fps, self.warm,
+                 self.views) = self.parse(tomllib.load(f))
         except (OSError, ValueError) as e:
             print(f"Ignoring {self.path}: {e}", file=sys.stderr, flush=True)
             return False
-        print(f"Showing {', '.join(self.views)} for {self.seconds} s each at {self.fps} fps, "
+        times = ", ".join(f"{name} {self.time_for(name):g} s" for name in self.views)
+        print(f"Showing {times} at {self.fps} fps, "
               f"temperature warning from {self.warm}°C", flush=True)
         return True
 
+    def time_for(self, view):
+        return self.seconds * (self.cards_times if view == "cards" else 1)
+
     @staticmethod
     def parse(data):
-        unknown = set(data) - {"seconds", "fps", "warm_celsius", "views"}
+        unknown = set(data) - {"seconds", "cards_times", "fps", "warm_celsius", "views"}
         if unknown:
             raise ValueError(f"unknown setting: {', '.join(sorted(unknown))}")
         seconds = data.get("seconds", 60)
         if type(seconds) not in (int, float) or not 1 <= seconds < float("inf"):
             raise ValueError("seconds must be a number, 1 or more")
+        cards_times = data.get("cards_times", 2)
+        if type(cards_times) not in (int, float) or not 1 <= cards_times <= 10:
+            raise ValueError("cards_times must be a number from 1 to 10")
         fps = data.get("fps", 6)
         if type(fps) not in (int, float) or not 1 <= fps <= 20:
             raise ValueError("fps must be a number from 1 to 20")
@@ -88,7 +97,7 @@ class Config:
         enabled = [name for name in screens.VIEWS if views.get(name, True)]
         if not enabled:
             raise ValueError("at least one view must be true")
-        return seconds, fps, warm, enabled
+        return seconds, cards_times, fps, warm, enabled
 
 
 # --- sensor lookup: by name, since zone/hwmon numbers can change on reboot ---
@@ -251,11 +260,14 @@ class Animator:
             self.hot_time += elapsed
             return screens.face(self.shown, self.history, self.hot_time, self.fan_angle, 0, hot=True)
         self.cycle_time += elapsed
-        number, t = divmod(self.cycle_time, self.config.seconds)
-        turn, index = divmod(int(number), len(self.config.views))
-        name = self.config.views[index]
-        extra = {"seconds": self.config.seconds, "warm": self.config.warm} if name == "cards" else {}
-        return screens.VIEWS[name](self.shown, self.history, t, self.fan_angle, turn, **extra)
+        times = [self.config.time_for(name) for name in self.config.views]
+        turn, t = divmod(self.cycle_time, sum(times))
+        for name, seconds in zip(self.config.views, times):
+            if t < seconds:
+                break
+            t -= seconds
+        extra = {"seconds": seconds, "warm": self.config.warm} if name == "cards" else {}
+        return screens.VIEWS[name](self.shown, self.history, t, self.fan_angle, int(turn), **extra)
 
 
 # --- display ---

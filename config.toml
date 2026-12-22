@@ -4,6 +4,9 @@
 # How long each view stays on screen, in seconds (1 or more)
 seconds = 60
 
+# The cards view gets this many times as long, 1 to 10, as it has more to show
+cards_times = 2
+
 # Animation speed in frames per second, 1 to 20. Higher is smoother but uses
 # more CPU.
 fps = 6
@@ -14,7 +17,7 @@ warm_celsius = 70
 
 # Which views to show: true or false. At least one must be true.
 [views]
-gauges = true   # CPU, GPU and RAM dials
-face = true     # robot face; also takes over when the board is hot
-graphs = true   # CPU and GPU history
 cards = true    # one big stat at a time
+gauges = true   # CPU, GPU and RAM dials
+graphs = true   # CPU and GPU history
+face = true     # robot face; also takes over when the board is hot

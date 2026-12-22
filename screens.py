@@ -333,4 +333,5 @@ def cards(stats, history, t, fan_angle, turn, seconds=60, warm=70):
     return sliding
 
 
-VIEWS = {"gauges": gauges, "face": face, "graphs": graphs, "cards": cards}
+# In the order they're shown
+VIEWS = {"cards": cards, "gauges": gauges, "graphs": graphs, "face": face}
