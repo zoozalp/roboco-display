@@ -26,6 +26,7 @@ TEXT = load_font("DejaVuSans", 10)
 BOLD = load_font("DejaVuSans-Bold", 12)
 BOLD_SMALL = load_font("DejaVuSans-Bold", 10)
 HUGE = load_font("DejaVuSans-Bold", 26)
+ADDRESS_FONTS = [load_font("DejaVuSans-Bold", size) for size in range(17, 8, -1)]
 
 
 # --- helpers ---
@@ -42,9 +43,9 @@ def fraction(value, full=100):
     return 0 if value is None else max(0, min(value / full, 1))
 
 
-def fit(text, *fonts):
-    """The first font in which text fits the screen width."""
-    return next((f for f in fonts if f.getlength(text) <= WIDTH), fonts[-1])
+def fit(text, *fonts, width=WIDTH):
+    """The first font in which text fits the width."""
+    return next((f for f in fonts if f.getlength(text) <= width), fonts[-1])
 
 
 def center(draw, x, y, text, font, fill=1):
@@ -195,35 +196,88 @@ def graphs(stats, history, t, fan_angle, turn):
 
 
 # --- D: big icon cards ---
-def card(name, stats, t, fan_angle):
+def draw_chip(draw, letter):
+    draw.rounded_rectangle((8, 12, 38, 42), 3, outline=1, width=2)
+    draw.rectangle((14, 18, 32, 36), fill=1)
+    for i in range(13, 36, 5):
+        draw.line((i, 8, i, 11), fill=1)
+        draw.line((i, 43, i, 46), fill=1)
+        draw.line((4, i + 4, 7, i + 4), fill=1)
+        draw.line((39, i + 4, 42, i + 4), fill=1)
+    center(draw, 23.5, 20, letter, BOLD, 0)
+
+
+def draw_big_thermometer(draw, level):
+    for x in (17, 18):
+        draw_thermometer(draw, x, 6, 42, level)
+    for y in range(10, 34, 5):
+        draw.line((30, y, 34, y), fill=1)
+
+
+def draw_drum(draw):
+    draw.rectangle((8, 12, 38, 40), fill=1)
+    draw.ellipse((8, 35, 38, 46), fill=1)
+    draw.ellipse((8, 6, 38, 17), fill=1)
+    for y in (17, 26):
+        draw.arc((8, y - 5, 38, y + 6), 0, 180, fill=0, width=2)
+    draw.ellipse((11, 8, 35, 15), fill=0)
+
+
+def draw_wifi(draw, t):
+    for i in range(int(t / 0.4) % 4):
+        r = 8 + i * 8
+        draw.arc((64 - r, 32 - r, 64 + r, 32 + r), 225, 315, fill=1, width=3)
+    draw.ellipse((61, 28, 67, 34), fill=1)
+
+
+def draw_socket(draw):
+    draw.rectangle((49, 9, 79, 32), outline=1, width=2)
+    draw.rectangle((59, 27, 69, 32), fill=1)
+    for x in range(55, 74, 3):
+        draw.line((x, 13, x, 19), fill=1)
+
+
+def draw_globe(draw):
+    draw.ellipse((47, 3, 81, 37), outline=1, width=2)
+    draw.ellipse((56, 3, 72, 37), outline=1)
+    draw.line((64, 3, 64, 37), fill=1)
+    draw.line((47, 20, 81, 20), fill=1)
+    for y in (13, 27):
+        draw.line((50, y, 78, y), fill=1)
+
+
+def network_card(name, stats, t):
     image, draw = blank()
-    if name == "ip":
-        for i in range(int(t / 0.4) % 4):
-            r = 8 + i * 8
-            draw.arc((64 - r, 34 - r, 64 + r, 34 + r), 225, 315, fill=1, width=3)
-        draw.ellipse((61, 30, 67, 36), fill=1)
-        center(draw, 64, 44, stats["ip"], fit(stats["ip"], BOLD, BOLD_SMALL, LABEL, SMALL))
-        return image
-    if name == "cpu":
-        draw.rounded_rectangle((8, 12, 38, 42), 3, outline=1, width=2)
-        draw.rectangle((15, 19, 31, 35), fill=1)
-        for i in range(13, 36, 5):
-            draw.line((i, 8, i, 11), fill=1)
-            draw.line((i, 43, i, 46), fill=1)
-            draw.line((4, i + 4, 7, i + 4), fill=1)
-            draw.line((39, i + 4, 42, i + 4), fill=1)
-        big, small = fmt(stats["cpu"], "%"), f"CPU  {fmt(stats['cpu_temp'], '°C')}"
-        level = fraction(stats["cpu"])
+    text = stats[name]
+    if name == "wifi":
+        draw_wifi(draw, t)
+    elif name == "ethernet":
+        draw_socket(draw)
+    else:
+        draw_globe(draw)
+        text = text or "No internet"
+    # Words look too heavy at the size of a short address
+    font = fit(text, *ADDRESS_FONTS[0 if text[0].isdigit() else 3:], width=WIDTH - 2)
+    _, top, _, bottom = font.getbbox(text)
+    center(draw, 64, 54 - (top + bottom) / 2, text, font)
+    return image
+
+
+def card(name, stats, t, fan_angle, warm=70):
+    if name in ("wifi", "ethernet", "internet"):
+        return network_card(name, stats, t)
+    image, draw = blank()
+    if name in ("cpu", "gpu"):
+        temp = stats[f"{name}_temp"]
+        if temp is not None and temp >= warm and t % 2 >= 1:
+            draw_big_thermometer(draw, fraction(temp))  # takes turns with the chip
+        else:
+            draw_chip(draw, name[0].upper())
+        big, small = fmt(stats[name], "%"), f"{name.upper()}  {fmt(temp, '°C')}"
+        level = fraction(stats[name])
     elif name == "fan":
         draw_fan(draw, 24, 27, 19, fan_angle)
         big, small, level = fmt(stats["fan"]), "FAN RPM", fraction(stats["fan_duty"])
-    elif name == "gpu":
-        for x in (14, 15):
-            draw_thermometer(draw, x, 6, 42, fraction(stats["gpu_temp"]))
-        for y in range(10, 34, 5):
-            draw.line((26, y, 30, y), fill=1)
-        big, small = fmt(stats["gpu_temp"], "°"), f"GPU  {fmt(stats['gpu'], '%')} load"
-        level = fraction(stats["gpu_temp"])
     elif name == "ram":
         draw.rectangle((3, 14, 45, 36), outline=1)
         for x in range(7, 40, 9):
@@ -231,6 +285,11 @@ def card(name, stats, t, fan_angle):
         for x in range(5, 45, 4):
             draw.line((x, 36, x, 41), fill=1)
         big, small, level = fmt(stats["ram"], "%"), "RAM", fraction(stats["ram"])
+    elif name == "disk":
+        draw_drum(draw)
+        free = stats["disk_free"]
+        size = fmt(free, "G") if free is None or free < 1000 else f"{free / 1000:.1f}T"
+        big, small, level = fmt(stats["disk"], "%"), f"DISK  {size} free", fraction(stats["disk"])
     else:
         if t % 1 < 0.8:
             draw.polygon([(30, 5), (9, 29), (22, 29), (16, 48), (39, 21), (26, 21)], fill=1)
@@ -239,32 +298,38 @@ def card(name, stats, t, fan_angle):
     while font.getlength(big) > WIDTH - 50 and font.size > 12:
         font = load_font("DejaVuSans-Bold", font.size - 2)
     draw.text((50, 4 + (26 - font.size) // 2), big, font=font, fill=1)
-    draw.text((51, 34), small, font=LABEL, fill=1)
+    draw.text((51, 34), small, font=fit(small, LABEL, SMALL, width=WIDTH - 51), fill=1)
     draw.rounded_rectangle((0, 53, 127, 62), 4, outline=1)
     if level > 0:
         draw.rounded_rectangle((2, 55, 2 + max(5, int(123 * level)), 60), 2, fill=1)
     return image
 
 
-CARD_TURNS = (("cpu", "fan", "gpu"), ("ram", "power", "ip"))
+CARDS = ("cpu", "fan", "gpu", "ram", "disk", "power", "wifi", "ethernet", "internet")
 SLIDE_SECONDS = 0.6
-MIN_CARD_SECONDS = 3  # with less time per card, show half of them each turn
+MIN_CARD_SECONDS = 3  # with less time per card, split them over several turns
 
 
-def cards(stats, history, t, fan_angle, turn, seconds=60):
-    names = CARD_TURNS[0] + CARD_TURNS[1]
-    if seconds / len(names) < MIN_CARD_SECONDS:
-        names = CARD_TURNS[turn % len(CARD_TURNS)]
+def cards_for(stats, turn, seconds):
+    """The cards to show this turn, leaving out networks that aren't connected."""
+    names = [n for n in CARDS if n not in ("wifi", "ethernet") or stats[n]]
+    turns = math.ceil(len(names) / max(1, int(seconds / MIN_CARD_SECONDS)))
+    i = turn % turns
+    return names[len(names) * i // turns:len(names) * (i + 1) // turns]
+
+
+def cards(stats, history, t, fan_angle, turn, seconds=60, warm=70):
+    names = cards_for(stats, turn, seconds)
     each = seconds / len(names)
     i = min(int(t / each), len(names) - 1)
-    image = card(names[i], stats, t, fan_angle)
+    image = card(names[i], stats, t, fan_angle, warm)
     left = (i + 1) * each - t
     if i == len(names) - 1 or left >= SLIDE_SECONDS:
         return image
     offset = int(WIDTH * (1 - left / SLIDE_SECONDS) ** 1.5)
     sliding = Image.new("1", (WIDTH, HEIGHT))
     sliding.paste(image, (-offset, 0))
-    sliding.paste(card(names[i + 1], stats, t, fan_angle), (WIDTH - offset, 0))
+    sliding.paste(card(names[i + 1], stats, t, fan_angle, warm), (WIDTH - offset, 0))
     return sliding
 
 

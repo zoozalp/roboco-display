@@ -8,6 +8,10 @@ seconds = 60
 # more CPU.
 fps = 6
 
+# On the CPU and GPU cards, the chip takes turns with a thermometer from this
+# temperature, in °C. Keep it below 80, where the sweating face takes over.
+warm_celsius = 70
+
 # Which views to show: true or false. At least one must be true.
 [views]
 gauges = true   # CPU, GPU and RAM dials

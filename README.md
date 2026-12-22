@@ -8,11 +8,16 @@ OLED of a Roboco case. It cycles through four views, 60 seconds each by default:
 | Gauges | CPU, GPU and RAM dials; CPU temperature, fan speed and power, taking turns with the IP address |
 | Robot face | Eyes that doze off when idle and get angry under load; one line of stats at a time |
 | Live graphs | The last minute of CPU and GPU usage; temperatures, RAM, fan speed and power |
-| Icon cards | One big stat at a time: CPU, fan, GPU, RAM, power and IP address (split over two rounds when a view lasts under 18 seconds) |
+| Icon cards | One big stat at a time: CPU, fan, GPU, RAM, disk, power, and the Wi-Fi, Ethernet and public IP addresses. On the CPU and GPU cards, the chip takes turns with a thermometer from 70°C (adjustable) |
 
 When the CPU or GPU reaches 80°C, the sweating face takes over until both are
-below 75°C, unless that view is turned off. The IP address is Wi-Fi if connected, then Ethernet; power is for the
-whole board.
+below 75°C, unless that view is turned off. On the gauges and face, the IP address
+is Wi-Fi if connected, then Ethernet. Power is for the whole board.
+
+The Wi-Fi and Ethernet cards are left out when not connected. If there would be less
+than 3 seconds per card, the cards are split over several rounds. For the public IP
+address, the board asks `checkip.amazonaws.com` every 10 minutes while the cards view
+is on.
 
 A sensor that can't be read shows `N/A`.
 
@@ -73,11 +78,13 @@ sudo systemctl restart roboco-display   # apply changes to the script
 ## Settings
 
 Edit `config.toml` to set how long each view lasts, the animation speed (1 to 20
-frames per second) and which views are shown:
+frames per second), the temperature warning on the CPU and GPU cards, and which
+views are shown:
 
 ```
 seconds = 60
 fps = 6
+warm_celsius = 70
 
 [views]
 gauges = true

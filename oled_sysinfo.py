@@ -1,11 +1,14 @@
 """Show animated Jetson Orin Nano stats on a 128x64 SSD1306 OLED (pins 3/5)."""
 import glob
+import ipaddress
 import os
 import signal
 import socket
 import sys
+import threading
 import time
 import tomllib
+import urllib.request
 from collections import deque
 
 import psutil
@@ -13,12 +16,15 @@ from PIL import Image
 
 import screens
 
-# --- settings (view times, frame rate and which views to show are in config.toml) ---
+# --- settings (the ones you're most likely to change are in config.toml) ---
 CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.toml")
 OLED_ADDR = 0x3C
 REFRESH_SECONDS = 1   # how often the sensors are read
 HOT_CELSIUS = 80      # the sweating face takes over at this CPU or GPU temperature
 COOL_CELSIUS = 75     # and the cycle resumes below this one
+PUBLIC_IP_URL = "https://checkip.amazonaws.com"  # replies with the caller's address
+PUBLIC_IP_SECONDS = 600  # how often to ask it
+PUBLIC_IP_RETRY = 60     # and after a failure
 VIRTUAL_IFACES = ("docker", "br-", "veth", "virbr")
 
 
@@ -30,6 +36,7 @@ class Config:
         self.path = path
         self.seconds = 60
         self.fps = 6
+        self.warm = 70
         self.views = list(screens.VIEWS)
         self.stamp = None  # identifies the version of the file last read
 
@@ -48,16 +55,17 @@ class Config:
         self.stamp = stamp
         try:
             with open(self.path, "rb") as f:
-                self.seconds, self.fps, self.views = self.parse(tomllib.load(f))
+                self.seconds, self.fps, self.warm, self.views = self.parse(tomllib.load(f))
         except (OSError, ValueError) as e:
             print(f"Ignoring {self.path}: {e}", file=sys.stderr, flush=True)
             return False
-        print(f"Showing {', '.join(self.views)} for {self.seconds} s each at {self.fps} fps", flush=True)
+        print(f"Showing {', '.join(self.views)} for {self.seconds} s each at {self.fps} fps, "
+              f"temperature warning from {self.warm}°C", flush=True)
         return True
 
     @staticmethod
     def parse(data):
-        unknown = set(data) - {"seconds", "fps", "views"}
+        unknown = set(data) - {"seconds", "fps", "warm_celsius", "views"}
         if unknown:
             raise ValueError(f"unknown setting: {', '.join(sorted(unknown))}")
         seconds = data.get("seconds", 60)
@@ -66,6 +74,9 @@ class Config:
         fps = data.get("fps", 6)
         if type(fps) not in (int, float) or not 1 <= fps <= 20:
             raise ValueError("fps must be a number from 1 to 20")
+        warm = data.get("warm_celsius", 70)
+        if type(warm) not in (int, float) or not 0 <= warm <= 110:
+            raise ValueError("warm_celsius must be a number from 0 to 110")
         views = data.get("views", {})
         if not isinstance(views, dict):
             raise ValueError("views must be a [views] section")
@@ -77,7 +88,7 @@ class Config:
         enabled = [name for name in screens.VIEWS if views.get(name, True)]
         if not enabled:
             raise ValueError("at least one view must be true")
-        return seconds, fps, enabled
+        return seconds, fps, warm, enabled
 
 
 # --- sensor lookup: by name, since zone/hwmon numbers can change on reboot ---
@@ -122,9 +133,9 @@ def sensor(getter):
         return None
 
 
-def get_ip_address():
-    """Prefer Wi-Fi, then Ethernet, then any other non-virtual interface."""
-    found = []
+def local_addresses():
+    """The Wi-Fi and Ethernet addresses, and the main one of all with its label."""
+    found = {}
     for iface, addrs in psutil.net_if_addrs().items():
         if iface.startswith(VIRTUAL_IFACES):
             continue
@@ -132,15 +143,40 @@ def get_ip_address():
             if addr.family != socket.AF_INET or addr.address.startswith("127."):
                 continue
             if iface.startswith("wl"):
-                found.append((0, "WiFi", addr.address))
+                found.setdefault("WiFi", addr.address)
             elif iface.startswith(("eth", "en")):
-                found.append((1, "ETH", addr.address))
+                found.setdefault("ETH", addr.address)
             else:
-                found.append((2, "IP", addr.address))
-    if not found:
-        return "No network"
-    _, label, ip = min(found, key=lambda item: item[0])
-    return f"{label} {ip}"
+                found.setdefault("IP", addr.address)
+    main = next((f"{label} {found[label]}" for label in ("WiFi", "ETH", "IP") if label in found),
+                "No network")
+    return {"ip": main, "wifi": found.get("WiFi"), "ethernet": found.get("ETH")}
+
+
+class PublicAddress:
+    """The address the internet sees, looked up in the background."""
+
+    def __init__(self):
+        self.address = "Checking..."  # None when the lookup failed
+        self.next_lookup = 0
+        self.thread = None
+
+    def get(self):
+        busy = self.thread is not None and self.thread.is_alive()
+        if not busy and time.monotonic() >= self.next_lookup:
+            self.next_lookup = time.monotonic() + PUBLIC_IP_RETRY
+            self.thread = threading.Thread(target=self.look_up, daemon=True)
+            self.thread.start()
+        return self.address
+
+    def look_up(self):
+        try:
+            with urllib.request.urlopen(PUBLIC_IP_URL, timeout=10) as reply:
+                text = reply.read(100).decode("ascii").strip()
+            self.address = str(ipaddress.IPv4Address(text))
+            self.next_lookup = time.monotonic() + PUBLIC_IP_SECONDS
+        except Exception:  # offline, or an unexpected reply
+            self.address = None
 
 
 def temperature(zone):
@@ -155,8 +191,12 @@ def power():
 
 
 def read_stats():
+    disk = sensor(lambda: psutil.disk_usage("/"))
     return {
-        "ip": sensor(get_ip_address) or "N/A",
+        **(sensor(local_addresses) or {"ip": "N/A", "wifi": None, "ethernet": None}),
+        "internet": None,  # filled in by the main loop, when it's shown
+        "disk": disk and disk.percent,
+        "disk_free": disk and disk.free / 1e9,
         "cpu": sensor(psutil.cpu_percent),
         "gpu": sensor(lambda: int(read(GPU_LOAD_PATH)) / 10),  # in 0.1% steps
         "ram": sensor(lambda: psutil.virtual_memory().percent),
@@ -214,7 +254,7 @@ class Animator:
         number, t = divmod(self.cycle_time, self.config.seconds)
         turn, index = divmod(int(number), len(self.config.views))
         name = self.config.views[index]
-        extra = {"seconds": self.config.seconds} if name == "cards" else {}
+        extra = {"seconds": self.config.seconds, "warm": self.config.warm} if name == "cards" else {}
         return screens.VIEWS[name](self.shown, self.history, t, self.fan_angle, turn, **extra)
 
 
@@ -250,6 +290,7 @@ def main():
     psutil.cpu_percent()  # first call only sets the baseline
     print("OLED system monitor running. Press Ctrl+C to exit.", flush=True)
     animator = Animator(Config())
+    public = PublicAddress()
     last = time.monotonic()
     next_read = 0
     try:
@@ -257,7 +298,10 @@ def main():
             time.sleep(max(0, last + 1 / animator.config.fps - time.monotonic()))
             now = time.monotonic()
             if now >= next_read:
-                animator.update(read_stats())
+                stats = read_stats()
+                if "cards" in animator.config.views:
+                    stats["internet"] = public.get()
+                animator.update(stats)
                 next_read = now + REFRESH_SECONDS
             image = animator.frame(now - last)
             last = now
