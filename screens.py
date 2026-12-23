@@ -4,6 +4,7 @@ Stats are a dict; a value is None when its sensor can't be read.
 """
 import datetime
 import math
+import random
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -143,8 +144,11 @@ def face(stats, history, t, fan_angle, turn, hot=False):
         if angry and height == 28:  # cut the inner corner off: a frown
             draw.polygon([(x - 15, y - 16), (x + 15, y - 16), (x - side * 15, y - 3)], fill=0)
     if angry:
-        for i in range(2):  # sweat drops
-            x, y = 122 - i * 113, 4 + (t * 20 + i * 17) % 30
+        for i in range(4):  # sweat drops, two on each side, falling off the bottom
+            count, fallen = divmod(t * 20 + i % 2 * 17 + i // 2 * 32, 64)
+            spot = random.Random(count * 4 + i)  # each drop starts somewhere slightly different
+            x = 13 + i % 2 * 102 + spot.randint(-3, 3) + look
+            y = 2 + spot.randint(0, 8) + fallen + bob
             draw.ellipse((x - 2, y + 2, x + 2, y + 6), fill=1)
             draw.line((x, y, x, y + 3), fill=1)
     if idle:
@@ -158,7 +162,10 @@ def face(stats, history, t, fan_angle, turn, hot=False):
         stats["ip"],
     )
     line = lines[int(t / 3.75) % len(lines)]
-    center(draw, 64, 51, line, fit(line, TEXT, LABEL, SMALL))
+    font = fit(line, TEXT, LABEL, SMALL)
+    half = font.getlength(line) / 2 + 1
+    draw.rectangle((64 - half, 51, 64 + half, 63), fill=0)  # drops pass behind the text
+    center(draw, 64, 51, line, font)
     return image
 
 
