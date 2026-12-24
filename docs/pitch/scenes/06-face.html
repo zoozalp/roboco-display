@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/stage.css"><link rel="stylesheet" href="../assets/brand.css">
+</head><body>
+<div class="glow" style="left:50vw;top:0;opacity:.12"></div>
+<div class="glow out-fade" style="left:50vw;top:0;opacity:0;background:var(--accent2);animation:in-fade 1s var(--ease) calc(var(--lead) + var(--speech) * .72) both"></div>
+<div class="stage" style="gap:5vw">
+  <div class="text">
+    <span class="eyebrow in-fade" style="--d:.2s">View 5 · Robot face</span>
+    <h1 class="title in-up" style="--d:.4s">It has <span class="hl">moods.</span></h1>
+    <div style="display:flex;flex-direction:column;gap:1.4vh;align-items:flex-start;margin-top:1vh">
+      <span class="chip in-left" style="--d:calc(var(--lead) + var(--speech) * .35)">Idle → dozes off</span>
+      <span class="chip in-left" style="--d:calc(var(--lead) + var(--speech) * .55)">Busy → angry, sweating</span>
+      <span class="chip hot in-left" style="--d:calc(var(--lead) + var(--speech) * .75)">80°C → takes over</span>
+    </div>
+  </div>
+  <div style="position:relative">
+    <div class="oled in-right" style="--w:900px;--d:.5s">
+      <div class="px" data-view="face" data-skip="11.3"></div>
+      <div class="px layer in-fade" data-view="face" data-skip="7.6" style="--d:calc(var(--lead) + var(--speech) * .52);--t:.3s"></div>
+      <div class="px layer in-fade" data-view="hot" data-skip="0.3" style="--d:calc(var(--lead) + var(--speech) * .72);--t:.3s"></div>
+    </div>
+    <span class="tag in-pop" style="right:-1vw;top:-3vh;--d:calc(var(--lead) + var(--speech) * .76)">82°C</span>
+  </div>
+</div>
+<script src="../assets/stage.js"></script><script src="../assets/oled.js"></script>
+</body></html>

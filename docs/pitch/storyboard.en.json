@@ -1,0 +1,54 @@
+{
+  "out": "out/pitch-en.mp4",
+  "size": "1920x1080",
+  "fps": 30,
+  "voice": "en-US:Voice 3",
+  "build": "build-en",
+  "transition": {
+    "type": "fade",
+    "duration": 0.7
+  },
+  "scenes": [
+    {
+      "html": "scenes/01-hook.html",
+      "say": "Your Jetson is working hard. But from the outside, you can't tell.",
+      "transition": "circleopen"
+    },
+    {
+      "html": "scenes/02-idea.html",
+      "say": "Roboco display turns the tiny screen on the Roboco case into a live, animated dashboard.",
+      "transition": "smoothleft"
+    },
+    {
+      "html": "scenes/03-cards.html",
+      "say": "Icon cards show one big stat at a time: CPU, GPU, memory, disk, fan, power and your IP addresses.",
+      "transition": "smoothleft",
+      "caption": "Icon cards show one big stat at a time. CPU, GPU, memory, disk, fan, power and your IP addresses."
+    },
+    {
+      "html": "scenes/04-gauges-graphs.html",
+      "say": "Gauges give you the whole picture at a glance, and live graphs show the last minute of CPU and GPU load.",
+      "transition": "smoothleft"
+    },
+    {
+      "html": "scenes/05-clock.html",
+      "say": "Between the stats, it's a clock too.",
+      "transition": "dissolve"
+    },
+    {
+      "html": "scenes/06-face.html",
+      "say": "And then there's the robot face. Its eyes doze off when the board is idle, and get angry under load. And if it runs hot, the sweating face takes over the screen.",
+      "transition": "smoothleft"
+    },
+    {
+      "html": "scenes/07-config.html",
+      "say": "Change the views, timings or speed in one settings file, and it updates within seconds, without a restart.",
+      "transition": "fadeblack"
+    },
+    {
+      "html": "scenes/08-end.html",
+      "say": "The code is on GitHub. Link in the comments.",
+      "duration": 5.5
+    }
+  ]
+}

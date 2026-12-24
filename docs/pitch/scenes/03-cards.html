@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/stage.css"><link rel="stylesheet" href="../assets/brand.css">
+</head><body>
+<div class="glow" style="left:30vw;top:-30vh;opacity:.14"></div>
+<div class="stage" style="flex-direction:column;justify-content:flex-start;padding-top:6vh;gap:3.2vh">
+  <span class="eyebrow in-fade" style="--d:.2s">View 1 · Icon cards</span>
+  <div class="oled in-zoom" style="--w:1040px;--d:.3s">
+    <div class="px" data-view="cards"></div>
+  </div>
+  <div style="display:flex;gap:1vw;font-size:1.25em">
+    <span class="chip in-pop" style="--d:calc(var(--lead) + var(--speech) * .30)">CPU</span>
+    <span class="chip in-pop" style="--d:calc(var(--lead) + var(--speech) * .36)">GPU</span>
+    <span class="chip in-pop" style="--d:calc(var(--lead) + var(--speech) * .44)">RAM</span>
+    <span class="chip in-pop" style="--d:calc(var(--lead) + var(--speech) * .52)">DISK</span>
+    <span class="chip in-pop" style="--d:calc(var(--lead) + var(--speech) * .60)">FAN</span>
+    <span class="chip in-pop" style="--d:calc(var(--lead) + var(--speech) * .68)">POWER</span>
+    <span class="chip in-pop" style="--d:calc(var(--lead) + var(--speech) * .80)">IP ADDRESSES</span>
+  </div>
+</div>
+<script src="../assets/stage.js"></script><script src="../assets/oled.js"></script>
+</body></html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/stage.css"><link rel="stylesheet" href="../assets/brand.css">
+</head><body>
+<div class="glow" style="left:-10vw;top:-20vh;opacity:.12"></div>
+<div class="stage" style="flex-direction:column;justify-content:flex-start;padding-top:7vh;gap:4vh">
+  <h1 class="title in-up" style="--d:.3s">Tweak it <span class="hl">live.</span> No restart.</h1>
+  <div style="display:flex;gap:4vw;align-items:center">
+    <div class="card in-left" style="--d:.6s">
+      <div class="code"><b>config.toml</b>
+
+seconds = 60
+fps = 10
+clock_24h = false
+
+<b>[views]</b>
+<span style="position:relative"><span class="out-fade" style="--o:calc(var(--lead) + var(--speech) * .45);--t:.2s">gauges = true </span><span class="on in-fade" style="position:absolute;left:0;top:0;--d:calc(var(--lead) + var(--speech) * .45);--t:.3s">gauges = false</span></span>
+face = true</div>
+    </div>
+    <div class="oled in-right" style="--w:820px;--d:.8s">
+      <div class="px" data-view="gauges" data-skip="4"></div>
+      <div class="px layer in-fade" data-view="face" data-skip="0" style="--d:calc(var(--lead) + var(--speech) * .62);--t:.3s"></div>
+    </div>
+  </div>
+</div>
+<script src="../assets/stage.js"></script><script src="../assets/oled.js"></script>
+</body></html>

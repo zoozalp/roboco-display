@@ -1,0 +1,39 @@
+/* roboco-display look: the OLED's ice-blue lit pixels on near-black, warm orange for heat. */
+:root {
+  --bg: #04060a;
+  --bg2: #0f1824;
+  --fg: #eef6ff;
+  --muted: #8fa3b8;
+  --accent: #cfe8ff;
+  --accent2: #ff8a3d;
+  --font: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --display: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM 3270", "DejaVu Sans Mono for Powerline", Menlo, monospace;
+}
+.eyebrow, .chip, .mono { font-family: var(--mono); }
+.eyebrow { font-size: 1em; letter-spacing: .18em; font-weight: 500; }
+.chip { font-weight: 500; font-size: 1.05em; letter-spacing: .04em; }
+.chip.hot { color: var(--accent2); background: color-mix(in srgb, var(--accent2) 16%, transparent); }
+.title { font-weight: 800; }
+.hl2 { color: var(--accent2); }
+
+/* The OLED in its case. Set its width with --w; the screen is 2:1 (128 x 64 pixels). */
+.oled { position: relative; width: var(--w, 1000px); padding: calc(var(--w, 1000px) * .045); border-radius: calc(var(--w, 1000px) * .05);
+  background: linear-gradient(160deg, #1d232d, #0c0f14 60%); flex: none;
+  box-shadow: 0 0 0 2px #262d38, inset 0 2px 0 rgba(255,255,255,.06), 0 40px 90px rgba(0,0,0,.6); }
+.oled .px { position: relative; width: 100%; aspect-ratio: 2 / 1; background-color: #04060a; image-rendering: pixelated;
+  border-radius: 4px; filter: drop-shadow(0 0 calc(var(--w, 1000px) * .006) rgba(207,232,255,.55)); }
+/* the gaps between pixels */
+.oled .px::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(100% / 128 - 1px), #04060a calc(100% / 128 - 1px) calc(100% / 128)),
+    repeating-linear-gradient(0deg, transparent 0 calc(100% / 64 - 1px), #04060a calc(100% / 64 - 1px) calc(100% / 64)); }
+.oled .px.layer { position: absolute; inset: calc(var(--w, 1000px) * .045); width: auto; }
+.oled .label { position: absolute; left: 0; right: 0; bottom: calc(var(--w, 1000px) * .012); text-align: center;
+  font-family: var(--mono); font-size: calc(var(--w, 1000px) * .016); letter-spacing: .3em; color: #3a4452; }
+
+.tag { position: absolute; font-family: var(--mono); font-size: 1.3em; padding: .3em .7em; border-radius: 10px;
+  background: var(--accent2); color: #160a02; font-weight: 700; }
+.code { font-family: var(--mono); font-size: 1.45em; line-height: 1.5; padding: 1.2em 1.5em; color: var(--muted); white-space: pre; }
+.code b { color: var(--accent); font-weight: 500; }
+.code .on { color: var(--fg); background: color-mix(in srgb, var(--accent) 18%, transparent); border-radius: 6px; }

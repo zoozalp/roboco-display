@@ -1,0 +1,30 @@
+{
+ "columns": 10,
+ "fps": 10,
+ "views": {
+  "cards": {
+   "frames": 270,
+   "rows": 27
+  },
+  "gauges": {
+   "frames": 150,
+   "rows": 15
+  },
+  "graphs": {
+   "frames": 150,
+   "rows": 15
+  },
+  "clock": {
+   "frames": 60,
+   "rows": 6
+  },
+  "face": {
+   "frames": 150,
+   "rows": 15
+  },
+  "hot": {
+   "frames": 100,
+   "rows": 10
+  }
+ }
+}
