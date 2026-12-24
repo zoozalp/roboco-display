@@ -17,12 +17,12 @@
 .title { font-weight: 800; }
 .hl2 { color: var(--accent2); }
 
-/* The OLED in its case. Set its width with --w; the screen is 2:1 (128 x 64 pixels). */
+/* The OLED in its case: a black bezel with a thin grey edge, no glow. Set its width with --w; the screen is 2:1 (128 x 64 pixels). */
 .oled { position: relative; width: var(--w, 1000px); padding: calc(var(--w, 1000px) * .045); border-radius: calc(var(--w, 1000px) * .05);
-  background: linear-gradient(160deg, #1d232d, #0c0f14 60%); flex: none;
-  box-shadow: 0 0 0 2px #262d38, inset 0 2px 0 rgba(255,255,255,.06), 0 40px 90px rgba(0,0,0,.6); }
+  background: #04060a; flex: none;  /* the bezel is the screen's own black */
+  box-shadow: 0 0 0 2px #262d38, 0 40px 90px rgba(0,0,0,.6); }
 .oled .px { position: relative; width: 100%; aspect-ratio: 2 / 1; background-color: #04060a; image-rendering: pixelated;
-  border-radius: 4px; filter: drop-shadow(0 0 calc(var(--w, 1000px) * .006) rgba(207,232,255,.55)); }
+  border-radius: 4px; }
 /* the gaps between pixels */
 .oled .px::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
   background:
