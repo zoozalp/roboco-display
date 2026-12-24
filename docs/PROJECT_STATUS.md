@@ -4,9 +4,9 @@
 
 > **Recap**
 >
-> We made a pitch for roboco-display: a 56-second narrated English video in landscape, a cover, five feature cards, a closing card in `docs/pitch/out/`, and post text in `docs/pitch/post-en.md`. Along the way we fixed a bug in the pitch-my-idea skill that made narration-timed animations start at once; that fix is pushed to the claude-skills branch fix/pitch-render-timing-vars, waiting to be merged.
+> We made a pitch for roboco-display: a 56-second narrated English video in landscape, a cover, five feature cards, a closing card in `docs/pitch/out/`, and post text in `docs/pitch/post-en.md`. Along the way we fixed a bug in the pitch-my-idea skill that made narration-timed animations start at once; that fix, and a skill update that builds in docs/pitch with a rebuild README, are pushed to the claude-skills branch fix/pitch-render-timing-vars.
 >
-> Next you'll watch the video and check how the voice says "Roboco". The output and cache stay out of git, since the README shows how to rebuild them.
+> Next you'll watch the video, check how the voice says "Roboco", and review the pull request (#3). The claude-skills branch still needs a pull request and merging.
 
 ## Done
 - The display cycles five views (cards, gauges, graphs, clock, face); README shows a GIF of each.
@@ -18,6 +18,6 @@
 
 ## Open
 - Merge the claude-skills branch fix/pitch-render-timing-vars (the local claude-skills checkout is on it until then).
-- Decide what happens to the roboco-display branch pitch-video.
+- Review and merge PR #3 (branch pitch-video).
 
 No open questions file yet.
