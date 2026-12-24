@@ -1,0 +1,135 @@
+/* Stage for pitch scenes and posters. One scene = one HTML page the size of the frame.
+   Timing: every entrance is a CSS animation; set its start with --d (seconds from the
+   scene's start) and its length with --t. render.mjs steps these frame by frame.
+   Brand: override the variables below in the scene (or a shared brand.css). */
+:root {
+  --bg: #0d0f14;
+  --bg2: #1a1f2b;
+  --fg: #f5f3ee;
+  --muted: #a3a7b3;
+  --accent: #ffb547;
+  --accent2: #5ad1c4;
+  --font: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --display: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --radius: 28px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-back: cubic-bezier(.3, 1.4, .5, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100vw; height: 100vh; overflow: hidden; }
+body {
+  background: radial-gradient(120% 90% at 20% 10%, var(--bg2), var(--bg) 70%);
+  color: var(--fg); font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  font-size: calc(min(100vw, 100vh) / 36); /* 30px at 1080 */
+}
+.stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4vmin; padding: 7vmin; }
+.portrait .stage, .stage.col { flex-direction: column; }
+
+/* Type */
+.eyebrow { font-size: .8em; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.title { font-family: var(--display); font-size: 3.4em; line-height: 1.02; font-weight: 700; letter-spacing: -.02em; }
+.title.xl { font-size: 4.6em; }
+.lede { font-size: 1.35em; line-height: 1.35; color: var(--muted); max-width: 26em; }
+.hl { color: var(--accent); }
+.big-number { font-family: var(--display); font-size: 6em; font-weight: 800; line-height: 1; color: var(--accent); }
+.text { display: flex; flex-direction: column; gap: 1.6vmin; max-width: 46%; }
+.portrait .text { max-width: 100%; text-align: center; align-items: center; }
+.chip { display: inline-block; padding: .45em .9em; border-radius: 99px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-weight: 600; font-size: .85em; }
+.list { list-style: none; display: flex; flex-direction: column; gap: 1.1em; font-size: 1.2em; }
+.list li { display: flex; gap: .7em; align-items: baseline; }
+.list li::before { content: ""; flex: none; width: .55em; height: .55em; border-radius: 50%; background: var(--accent); transform: translateY(-.1em); }
+
+/* Devices: put a screenshot (or <video data-start="s">) inside */
+.phone { position: relative; height: 76vh; aspect-ratio: 9 / 19.5; border-radius: 6.5vh; padding: 1.3vh; background: #08090c; box-shadow: 0 0 0 .35vh #2b2f3a, 0 4vh 10vh rgba(0,0,0,.55); flex: none; }
+.portrait .phone { height: 62vh; }
+.phone > .screen { width: 100%; height: 100%; border-radius: 5.3vh; overflow: hidden; position: relative; background: #000; }
+.laptop { position: relative; width: 62vw; flex: none; }
+.portrait .laptop { width: 92vw; }
+.laptop > .screen { aspect-ratio: 16 / 10; border-radius: 1.6vmin 1.6vmin 0 0; border: 1.4vmin solid #0a0b0e; border-bottom-width: 2vmin; overflow: hidden; position: relative; background: #000; box-shadow: 0 4vh 10vh rgba(0,0,0,.5); }
+.laptop::after { content: ""; display: block; height: 1.6vmin; margin: 0 -6%; border-radius: 0 0 2vmin 2vmin; background: linear-gradient(#cfd3da, #8a8f99); }
+.browser { width: 70vw; border-radius: 1.4vmin; overflow: hidden; box-shadow: 0 4vh 10vh rgba(0,0,0,.5); flex: none; }
+.browser::before { content: "● ● ●"; display: block; padding: .5em .9em; font-size: .7em; letter-spacing: .2em; color: #8b909c; background: #1d2029; }
+.browser > .screen { position: relative; aspect-ratio: 16 / 9.5; overflow: hidden; background: #000; }
+.card { border-radius: var(--radius); overflow: hidden; box-shadow: 0 3vh 8vh rgba(0,0,0,.45); background: var(--bg2); }
+.screen > img, .screen > video, .card > img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.screen > img.contain { object-fit: contain; }
+
+/* Entrances (fill both: hidden before --d, held after) */
+.in-up, .in-down, .in-left, .in-right, .in-fade, .in-zoom, .in-pop, .in-blur, .wipe {
+  animation-duration: var(--t, .9s); animation-delay: var(--d, 0s);
+  animation-timing-function: var(--ease); animation-fill-mode: both;
+}
+.in-up    { animation-name: in-up; }
+.in-down  { animation-name: in-down; }
+.in-left  { animation-name: in-left; }
+.in-right { animation-name: in-right; }
+.in-fade  { animation-name: in-fade; }
+.in-zoom  { animation-name: in-zoom; }
+.in-pop   { animation-name: in-pop; animation-timing-function: var(--ease-back); }
+.in-blur  { animation-name: in-blur; }
+.wipe     { animation-name: wipe; }
+@keyframes in-up    { from { opacity: 0; transform: translateY(6vh); } }
+@keyframes in-down  { from { opacity: 0; transform: translateY(-6vh); } }
+@keyframes in-left  { from { opacity: 0; transform: translateX(-8vw); } }
+@keyframes in-right { from { opacity: 0; transform: translateX(8vw); } }
+@keyframes in-fade  { from { opacity: 0; } }
+@keyframes in-zoom  { from { opacity: 0; transform: scale(.86); } }
+@keyframes in-pop   { from { opacity: 0; transform: scale(.5); } }
+@keyframes in-blur  { from { opacity: 0; filter: blur(2vmin); transform: scale(1.04); } }
+@keyframes wipe     { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* Exits: add alongside an entrance on a wrapper, e.g. <div class="out-fade" style="--o:4s"> */
+.out-fade, .out-up { animation-duration: var(--ot, .6s); animation-delay: var(--o, 0s); animation-fill-mode: forwards; animation-timing-function: ease-in; }
+.out-fade { animation-name: out-fade; }
+.out-up   { animation-name: out-up; }
+@keyframes out-fade { to { opacity: 0; } }
+@keyframes out-up   { to { opacity: 0; transform: translateY(-5vh); } }
+
+/* Motion across the whole scene: set --t to the scene length (or longer) */
+.kenburns { animation: kenburns var(--t, 10s) linear var(--d, 0s) both; }
+@keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.12) translate(-1.5%, -1%); } }
+.drift { animation: drift var(--t, 10s) linear var(--d, 0s) both; }
+@keyframes drift { from { transform: translateY(1.5vh) rotate(-1deg); } to { transform: translateY(-1.5vh) rotate(1deg); } }
+.float { animation: float 4s ease-in-out var(--d, 0s) infinite alternate both; }
+@keyframes float { from { transform: translateY(0); } to { transform: translateY(-1.6vh); } }
+/* Scroll a tall screenshot inside a .screen: --dist = how far, e.g. -60% */
+.scroll-shot { height: auto !important; object-fit: initial !important; animation: scroll-shot var(--t, 4s) cubic-bezier(.45,0,.25,1) var(--d, 1s) both; }
+@keyframes scroll-shot { to { transform: translateY(var(--dist, -50%)); } }
+/* Zoom into a detail of a screen: --x/--y = focus point, --z = zoom */
+.focus { transform-origin: var(--x, 50%) var(--y, 50%); animation: focus var(--t, 1.4s) var(--ease) var(--d, 1s) both; }
+@keyframes focus { to { transform: scale(var(--z, 1.8)); } }
+
+/* Screen swap: stack images in a .screen; each later one appears at its --d */
+.screen > .swap { position: absolute; inset: 0; animation: in-fade .5s ease var(--d, 0s) both; }
+.screen > .swap.slide { animation-name: in-right; }
+
+/* A tap on the mockup: place with left/top (%) inside a .screen */
+.tap { position: absolute; width: 9vmin; height: 9vmin; margin: -4.5vmin 0 0 -4.5vmin; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: rgba(255,255,255,.35); border: .4vmin solid rgba(255,255,255,.9); animation: tap .8s ease-out var(--d, 1s) both; }
+@keyframes tap { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.4); } }
+
+/* Background accents */
+.glow { position: absolute; width: 70vmin; height: 70vmin; border-radius: 50%; filter: blur(10vmin); opacity: .35; background: var(--accent); z-index: -1; animation: drift 12s linear both; }
+.grid-bg { position: absolute; inset: 0; z-index: -1; opacity: .07;
+  background-image: linear-gradient(var(--fg) 1px, transparent 1px), linear-gradient(90deg, var(--fg) 1px, transparent 1px);
+  background-size: 6vmin 6vmin; mask-image: radial-gradient(circle at 50% 40%, #000, transparent 75%); }
+.bar { height: .6vmin; width: 14vmin; background: var(--accent); border-radius: 1vmin; transform-origin: left; animation: grow .8s var(--ease) var(--d, 0s) both; }
+@keyframes grow { from { transform: scaleX(0); } }
+
+/* Captions drawn by stage.js from the narration */
+.captions { position: absolute; left: 50%; bottom: 6vh; transform: translateX(-50%); width: max-content; max-width: 84vw; z-index: 50;
+  font-size: 1.1em; font-weight: 600; line-height: 1.35; text-align: center; padding: .5em 1em; border-radius: .6em;
+  background: rgba(0,0,0,.62); color: #fff; opacity: 0; transition: none; }
+.portrait .captions { bottom: 12vh; font-size: 1.25em; }
+.captions.on { opacity: 1; }
+.no-captions .captions { display: none; }
+
+/* Logo / end card */
+.logo { font-family: var(--display); font-weight: 800; font-size: 2.2em; letter-spacing: -.02em; }
+.cta { display: inline-block; padding: .7em 1.4em; border-radius: 99px; background: var(--accent); color: var(--bg); font-weight: 700; font-size: 1.2em; }
+
+/* A live mockup inside a device: <iframe class="live" src="mockup.html" data-start="1">.
+   Set --w to the width the mockup was designed for; it is scaled to fit the .screen. */
+.screen > iframe.live { position: absolute; top: 0; left: 0; border: 0; width: var(--w, 390px); height: calc(var(--w, 390px) * var(--ratio, 2.165));
+  transform-origin: 0 0; transform: scale(var(--s, 1)); background: #fff; }

@@ -2,3 +2,5 @@
 __pycache__/
 *.pyc
 *.orig
+docs/pitch/out/
+docs/pitch/build-en/

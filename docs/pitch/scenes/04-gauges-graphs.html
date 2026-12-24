@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../assets/stage.css"><link rel="stylesheet" href="../assets/brand.css">
+</head><body>
+<div class="glow" style="left:-15vw;top:30vh;opacity:.12"></div>
+<div class="stage" style="gap:5vw">
+  <div class="text">
+    <span class="eyebrow in-fade" style="--d:.2s">Views 2 & 3</span>
+    <h1 class="title in-up" style="--d:.4s">The whole picture, <span class="hl">at a glance.</span></h1>
+    <p class="lede in-up" style="--d:1s">Gauges for now.</p>
+    <p class="lede in-up" style="--d:calc(var(--lead) + var(--speech) * .42)">Graphs for the last minute.</p>
+  </div>
+  <div class="oled in-left" style="--w:900px;--d:.5s">
+    <div class="px" data-view="gauges"></div>
+    <div class="px layer in-fade" data-view="graphs" style="--d:calc(var(--lead) + var(--speech) * .4);--t:.5s"></div>
+  </div>
+</div>
+<script src="../assets/stage.js"></script><script src="../assets/oled.js"></script>
+</body></html>
