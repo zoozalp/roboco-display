@@ -4,7 +4,7 @@
 
 > **Recap**
 >
-> We made a pitch for roboco-display: a 56-second narrated English video in landscape, a cover, five feature cards, a closing card in `docs/pitch/out/`, and post text in `docs/pitch/post-en.md`. Along the way we fixed a bug in the pitch-my-idea skill that made narration-timed animations start at once; that fix is still uncommitted in claude-skills.
+> We made a pitch for roboco-display: a 56-second narrated English video in landscape, a cover, five feature cards, a closing card in `docs/pitch/out/`, and post text in `docs/pitch/post-en.md`. Along the way we fixed a bug in the pitch-my-idea skill that made narration-timed animations start at once; that fix is pushed to the claude-skills branch fix/pitch-render-timing-vars, waiting to be merged.
 >
 > Next you'll watch the video and check how the voice says "Roboco". The output and cache stay out of git, since the README shows how to rebuild them.
 
@@ -17,6 +17,7 @@
 - The repo has no licence file, so the pitch doesn't call it open source.
 
 ## Open
-- Commit the `render.mjs` fix in claude-skills.
+- Merge the claude-skills branch fix/pitch-render-timing-vars (the local claude-skills checkout is on it until then).
+- Decide what happens to the roboco-display branch pitch-video.
 
 No open questions file yet.
