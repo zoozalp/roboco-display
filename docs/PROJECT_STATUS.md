@@ -6,9 +6,9 @@
 >
 > We made a pitch for roboco-display: a 56-second narrated English video in landscape, a cover, five feature cards, a closing card in `docs/pitch/out/`, and post text in `docs/pitch/post-en.md`. Along the way we fixed a bug in the pitch-my-idea skill that made narration-timed animations start at once; that fix, and a skill update that builds in docs/pitch with a rebuild README, are merged into claude-skills (PR #32).
 >
-> The pitch is merged (PR #3); the display frame is now a black bezel without the glow, in a follow-up pull request.
+> The pitch is merged (PRs #3 and #4), with the display drawn as a black bezel without the glow.
 >
-> Next you'll merge that follow-up and check how the voice says "Roboco".
+> Next you'll watch the video and check how the voice says "Roboco". There are no open questions waiting for you.
 
 ## Done
 - The display cycles five views (cards, gauges, graphs, clock, face); README shows a GIF of each.
@@ -19,6 +19,6 @@
 - The repo has no licence file, so the pitch doesn't call it open source.
 
 ## Open
-- Merge the follow-up PR with the black bezel (branch pitch-video).
+- Check how the voice pronounces "Roboco" in the video.
 
 No open questions file yet.
