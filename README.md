@@ -4,13 +4,31 @@ Shows live, animated system stats from a Jetson Orin Nano on the 128x64 SSD1306
 OLED of a Roboco case. It cycles through five views in this order, by default
 120 seconds for the cards and 60 for each of the others:
 
-| View | Shows |
-|---|---|
-| Icon cards | One big stat at a time: CPU, GPU, RAM, disk, fan, power, and the Wi-Fi, Ethernet and public IP addresses. On the CPU and GPU cards, the chip takes turns with a thermometer from 70°C (adjustable) |
-| Gauges | CPU, GPU and RAM dials; CPU temperature, fan speed and power, taking turns with the IP address |
-| Live graphs | The last minute of CPU and GPU usage; temperatures, RAM, fan speed and power |
-| Clock | The time, weekday and date |
-| Robot face | Eyes that doze off when idle and get angry under load; one line of stats at a time |
+<table>
+<tr><th>View</th><th>Shows</th></tr>
+<tr>
+<td width="410"><img src="docs/screenshots/cards.gif" width="384" alt="Icon cards view"></td>
+<td><b>Icon cards</b><br>One big stat at a time: CPU, GPU, RAM, disk, fan, power, and the Wi-Fi, Ethernet and public IP addresses. On the CPU and GPU cards, the chip takes turns with a thermometer from 70°C (adjustable)</td>
+</tr>
+<tr>
+<td width="410"><img src="docs/screenshots/gauges.gif" width="384" alt="Gauges view"></td>
+<td><b>Gauges</b><br>CPU, GPU and RAM dials; CPU temperature, fan speed and power, taking turns with the IP address</td>
+</tr>
+<tr>
+<td width="410"><img src="docs/screenshots/graphs.gif" width="384" alt="Live graphs view"></td>
+<td><b>Live graphs</b><br>The last minute of CPU and GPU usage; temperatures, RAM, fan speed and power</td>
+</tr>
+<tr>
+<td width="410"><img src="docs/screenshots/clock.gif" width="384" alt="Clock view"></td>
+<td><b>Clock</b><br>The time, weekday and date, in 12-hour or 24-hour time</td>
+</tr>
+<tr>
+<td width="410"><img src="docs/screenshots/face.gif" width="384" alt="Robot face view"></td>
+<td><b>Robot face</b><br>Eyes that doze off when idle and get angry under load; one line of stats at a time</td>
+</tr>
+</table>
+
+The stats and addresses in these pictures are made up.
 
 When the CPU or GPU reaches 80°C, the sweating face takes over until both are
 below 75°C, unless that view is turned off. On the gauges and face, the IP address
@@ -95,13 +113,14 @@ cards = true
 gauges = true
 graphs = true
 clock = true
-face = false
+face = true
 ```
 
 Saved changes apply within a second or two, without a restart. If the file has a
 mistake, the display keeps its previous settings and the log says what's wrong.
 
 Less common settings, such as `HOT_CELSIUS` and `OLED_ADDR`, are at the top of
-`oled_sysinfo.py`. The views themselves are in `screens.py`.
+`oled_sysinfo.py`. The views themselves are in `screens.py`; after changing
+one, redraw the pictures above with `.venv/bin/python docs/make_gifs.py`.
 
 Tested on a Jetson Orin Nano Developer Kit Super with Python 3.12.
