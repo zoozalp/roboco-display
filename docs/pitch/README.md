@@ -2,7 +2,7 @@
 
 A 56-second narrated pitch video for roboco-display, plus still images and post text,
 built with the `pitch-my-idea` skill from
-[claude-skills](https://github.com/zoozalp/claude-skills). The stats shown are made up.
+[claude-pitch-my-idea](https://github.com/zoozalp/claude-pitch-my-idea). The stats shown are made up.
 
 | Output (in `out/`) | What it is |
 |---|---|
@@ -29,16 +29,15 @@ The narration uses macOS voices, so this builds on **macOS only**.
    ```
 3. **Google Chrome, Chromium or Microsoft Edge**, used to render the scenes. Without
    one of them, run `npx playwright install chromium` once.
-4. **The pitch-my-idea skill.** Get claude-skills, which installs it to
-   `~/.claude/skills/zekai/skills/pitch-my-idea`, then install its renderer:
+4. **The pitch-my-idea skill**, with its renderer. This installs it to `~/.claude/skills/pitch-my-idea`:
    ```
-   npm install --prefix ~/.claude/skills/zekai/skills/pitch-my-idea/scripts
+   npx github:zoozalp/claude-pitch-my-idea
    ```
    If the skill is somewhere else, set `PITCH_SKILL` to its folder.
 5. **American Siri Voice 3.** Choose it once in System Settings, under Siri's voice
    settings, so it is downloaded. Check that it is there:
    ```
-   swift ~/.claude/skills/zekai/skills/pitch-my-idea/scripts/tts.swift --list en
+   swift ~/.claude/skills/pitch-my-idea/scripts/tts.swift --list en
    ```
    The list should include `Voice 3 | en-US`.
 
@@ -47,7 +46,7 @@ The narration uses macOS voices, so this builds on **macOS only**.
 From the project folder:
 
 ```
-node ~/.claude/skills/zekai/skills/pitch-my-idea/scripts/make-video.mjs docs/pitch/storyboard.en.json
+node ~/.claude/skills/pitch-my-idea/scripts/make-video.mjs docs/pitch/storyboard.en.json
 docs/pitch/render_visuals.sh
 ```
 
